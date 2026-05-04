@@ -251,7 +251,11 @@ namespace saaq{
                     }
                     switch (lineCount)
                     {
-                    case 0:    // Camion
+                    case 0: // Valide la NIV
+                        valid = validerNiv(line);
+                        break;
+
+                    case 1:     // Camion
                         valid = validerImmatriculationCamion(line);
                         c_v = 0;
 
@@ -261,13 +265,9 @@ namespace saaq{
                         }
                         break;
 
-                    case 1:    // Valide la NIV
-                        valid = validerNiv(line);
-                        break;
-
                     case 2:    //Vérifie les caractérisitiques 
                         if (c_v == 0){    // le poids du camion
-                            if (atoi(line.c_str()) <= 3000){
+                            if (atoi(line.c_str()) < 3000){
                                 valid = false;
                                 break;
                             }

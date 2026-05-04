@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>fenetrePrincipale</class>
+ <widget class="QMainWindow" name="fenetrePrincipale">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>800</width>
+    <height>600</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>fenetrePrincipale</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <widget class="QTextBrowser" name="textBrowser">
+    <property name="geometry">
+     <rect>
+      <x>110</x>
+      <y>20</y>
+      <width>561</width>
+      <height>511</height>
+     </rect>
+    </property>
+   </widget>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>800</width>
+     <height>21</height>
+    </rect>
+   </property>
+   <widget class="QMenu" name="menuMenu">
+    <property name="title">
+     <string>Menu</string>
+    </property>
+    <widget class="QMenu" name="menuAjouter_un_vehicule">
+     <property name="title">
+      <string>Ajouter un vehicule</string>
+     </property>
+     <addaction name="actionVehicule_de_promenade"/>
+     <addaction name="actionCamion"/>
+    </widget>
+    <addaction name="actionCharger_proprietaire"/>
+    <addaction name="menuAjouter_un_vehicule"/>
+    <addaction name="actionSupprimer_un_vehicule"/>
+    <addaction name="separator"/>
+    <addaction name="actionQuitter"/>
+   </widget>
+   <addaction name="menuMenu"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionCharger_proprietaire">
+   <property name="text">
+    <string>Charger proprietaire</string>
+   </property>
+  </action>
+  <action name="actionSupprimer_un_vehicule">
+   <property name="text">
+    <string>Supprimer un vehicule</string>
+   </property>
+  </action>
+  <action name="actionQuitter">
+   <property name="text">
+    <string>Quitter</string>
+   </property>
+  </action>
+  <action name="actionVehicule_de_promenade">
+   <property name="text">
+    <string>Vehicule de promenade</string>
+   </property>
+  </action>
+  <action name="actionCamion">
+   <property name="text">
+    <string>Camion</string>
+   </property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

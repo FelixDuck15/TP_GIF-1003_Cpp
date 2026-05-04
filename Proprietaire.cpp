@@ -8,8 +8,10 @@
 #include "VehiculePromenade.h"
 #include "formatValide.h"
 #include "ContratException.h"
+#include "VehiculeException.h"
 #include "taxesImmatriculationVPQc.h"
 #include <sstream>
+#include <iostream>
 
 using namespace std;
 
@@ -41,6 +43,36 @@ namespace saaq{
         POSTCONDITION(reqVilleDomicile() == p_villeDomicile);
         INVARIANTS();
     }
+    
+    /**
+     * @brief Constructeur de copie de la classe Proprietaire.
+     * @param[in] p_proprietaire L'objet Proprietaire à copier.
+     */
+    Proprietaire::Proprietaire(const Proprietaire& p_proprietaire) : m_nom(p_proprietaire.m_nom), m_prenom(p_proprietaire.m_prenom), m_villeDomicile(p_proprietaire.m_villeDomicile), m_paiementTotal(p_proprietaire.m_paiementTotal) {
+    for (const auto& vehicule : p_proprietaire.m_vehicules) {
+        m_vehicules.push_back(vehicule->clone());
+        }
+    }
+
+    /**
+     * @brief Opérateur d'assignation de la classe Proprietaire.
+     * @param[in] p_proprietaire L'objet Proprietaire à assigner.
+     * @return Proprietaire& Référence vers l'objet Proprietaire assigné.
+     */
+    Proprietaire& Proprietaire::operator=(const Proprietaire& p_proprietaire) {
+        if (this != &p_proprietaire) {
+            m_nom = p_proprietaire.m_nom;
+            m_prenom = p_proprietaire.m_prenom;
+            m_villeDomicile = p_proprietaire.m_villeDomicile;
+            m_paiementTotal = p_proprietaire.m_paiementTotal;
+        
+            m_vehicules.clear();
+            for (const auto& vehicule : p_proprietaire.m_vehicules) {
+                m_vehicules.push_back(vehicule->clone());
+            }
+        }
+        return *this;
+    }
 
     /**
      * @brief Retourne le prénom du propriétaire.
@@ -70,7 +102,7 @@ namespace saaq{
      * @brief Retourne le nombre de véhicules immatriculés au nom du propriétaire.
      * @return int Le nombre de véhicules immatriculés.
      */
-     int Proprietaire::reqNombreVehicules() const{
+     int Proprietaire::reqNbVehicules() const{
         return m_vehicules.size();
     }
 
@@ -84,51 +116,41 @@ namespace saaq{
      */
     void Proprietaire::ajouterVehicule(const Vehicule& p_nouveauVehicule){
         
+        // Clonage du véhicule pour l'ajouter à la liste interne sans affecter l'objet original passé en paramètre
         unique_ptr<Vehicule> vehiculeClone = p_nouveauVehicule.clone();
 
+        // Si le véhicule est de type VehiculePromenade, on cherche les taxes associées à la ville de domicile du propriétaire
         if (dynamic_cast<VehiculePromenade*>(vehiculeClone.get()) != nullptr) {
             VehiculePromenade* vehiculePromenade = dynamic_cast<VehiculePromenade*>(vehiculeClone.get());
             double contributionTransportEnCommun = 0.0;
             double taxeLocale = 0.0;
 
+            // Recherche des taxes associées à la ville de domicile du propriétaire et application de celles-ci au véhicule de promenade
             if (trouverTaxes(TAXE_IMMATRICULATION, m_villeDomicile, contributionTransportEnCommun, taxeLocale)) {
                 vehiculePromenade->asgContributionTransportEnCommun(contributionTransportEnCommun);
                 vehiculePromenade->asgTaxeLocale(taxeLocale);
             }
             
-            for (size_t i = 0; i < m_vehicules.size(); ++i) {
-                if (m_vehicules[i]->reqNiv() == p_nouveauVehicule.reqNiv()) {
-
-                    // Le véhicule existe ! Est-ce que la plaque est différente ?
-                    if (m_vehicules[i]->reqImmatriculation() != p_nouveauVehicule.reqImmatriculation()) {
-
-                        // On retire l'ancien prix
-                        m_paiementTotal -= m_vehicules[i]->calculerTarificationAnnuelle();
-
-                        // On remplace le véhicule
-                        m_vehicules[i] = move(vehiculeClone);
-
-                        // On ajoute le nouveau prix
-                        m_paiementTotal += m_vehicules[i]->calculerTarificationAnnuelle();
-
-                        verifieInvariant();
-                        return;
-                    } 
-                    return;
-                }
+            // Vérification de la présence du véhicule avant de l'ajouter à la liste du propriétaire
+            if(VehiculeEstDejaPresent(p_nouveauVehicule.reqNiv()) == 0){
+                m_paiementTotal += vehiculeClone->calculerTarificationAnnuelle();
+                m_vehicules.push_back(move(vehiculeClone));
+                verifieInvariant();
             }
-            
-            // Le véhicule n'existe pas, on l'ajoute
-            m_paiementTotal += vehiculeClone->calculerTarificationAnnuelle();
-            m_vehicules.push_back(move(vehiculeClone));
-            verifieInvariant();
+            else{
+                throw VehiculeDejaPresentException("Le Vehicule que vous voulez ajouter existe déjà");  // Lancement d'une exception si le véhicule est déjà présent dans la liste du propriétaire
+            }
         }
-        else {
-
+        else{
             // Si ce n'est pas un véhicule de promenade, on l'ajoute sans chercher les taxes
-            m_paiementTotal += vehiculeClone->calculerTarificationAnnuelle();
-            m_vehicules.push_back(move(vehiculeClone));
-            verifieInvariant();
+            if(!VehiculeEstDejaPresent(p_nouveauVehicule.reqNiv())){
+                m_paiementTotal += vehiculeClone->calculerTarificationAnnuelle();
+                m_vehicules.push_back(move(vehiculeClone));
+                verifieInvariant();
+            }
+            else{
+                throw VehiculeDejaPresentException("Le Vehicule que vous voulez ajouter existe déjà"); // Lancement d'une exception si le véhicule est déjà présent dans la liste du propriétaire
+            }
         }
     }
 
@@ -154,14 +176,59 @@ namespace saaq{
     }
 
     /**
+     * @brief Vérifie si un véhicule est déjà présent dans la liste du propriétaire.
+     * @param p_niv: Le niveau du véhicule à vérifier.
+     * @return true si le véhicule est présent, false sinon.
+     */
+    bool Proprietaire::VehiculeEstDejaPresent(const std::string& p_niv) const{
+
+        // Parcours de la liste des véhicules du propriétaire pour vérifier si un véhicule avec le même NIV est déjà présent
+        for (const auto& vehicule : m_vehicules) {
+
+            // Si un véhicule avec le même NIV est trouvé, on retourne true pour indiquer que le véhicule est déjà présent dans la liste du propriétaire
+            if (vehicule->reqNiv() == p_niv) {
+                return true;    // Retourne true si un véhicule avec le même NIV est trouvé dans la liste du propriétaire
+            }
+        }
+        return false;
+    }
+    
+    /**
+     * @brief Supprime un véhicule du dossier du propriétaire.
+     * @param p_niv: Le niveau du véhicule à supprimer.
+     */
+    void Proprietaire::supprimerVehicule (const std::string& p_niv) {
+
+        // Parcours de la liste des véhicules du propriétaire pour trouver le véhicule avec le NIV spécifié
+        auto iter = m_vehicules.begin();
+
+        // Si le véhicule avec le NIV spécifié est trouvé, on le supprime de la liste du propriétaire 
+        while (iter != m_vehicules.end()) {
+
+            // Si un véhicule avec le même NIV est trouvé, on sort de la boucle pour procéder à sa suppression
+            if ((*iter)->reqNiv() == p_niv) {
+                break;
+            }
+            iter++; // Incrémentation de l'itérateur pour continuer à parcourir la liste des véhicules du propriétaire
+        }
+
+        // Si le véhicule avec le NIV spécifié n'est pas trouvé dans la liste du propriétaire, on lance une exception pour indiquer que le véhicule est absent du dossier
+        if (iter == m_vehicules.end()) {
+            throw VehiculeAbsentException("Le véhicule avec le NIV " + p_niv + " est absent du dossier.");  // Lancement d'une exception si le véhicule avec le NIV spécifié n'est pas trouvé dans la liste du propriétaire
+        }
+        m_paiementTotal -= (*iter)->calculerTarificationAnnuelle(); // Mise à jour du paiement total en soustrayant le coût de la tarification annuelle du véhicule supprimé
+        m_vehicules.erase(iter);    // Suppression du véhicule de la liste du propriétaire
+        verifieInvariant(); // Vérification de l'invariant de l'objet après la suppression du véhicule
+    }
+
+    /**
      * @brief Vérifie l'invariant de l'objet.
      * @post L'invariant est vérifié.
      */
     void Proprietaire::verifieInvariant() const{
-        INVARIANT(!m_nom.empty());
-        INVARIANT(!m_prenom.empty());
-        INVARIANT(!m_villeDomicile.empty());
-        INVARIANT(m_paiementTotal >= 0.0);
+        INVARIANT(!m_nom.empty());  ///< Vérifie que le nom du propriétaire n'est pas vide
+        INVARIANT(!m_prenom.empty()); ///< Vérifie que le prénom du propriétaire n'est pas vide
+        INVARIANT(!m_villeDomicile.empty()); ///< Vérifie que la ville de domicile du propriétaire n'est pas vide
+        INVARIANT(m_paiementTotal >= 0.0); ///< Vérifie que le paiement total du propriétaire est supérieur ou égal à zéro
     }
-    
 } // namespace saaq

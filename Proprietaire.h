@@ -36,11 +36,12 @@ namespace saaq{
          * @param[in] p_villeDomicile La ville de domicile du propriétaire.
          */
         Proprietaire(const std::string& p_nom, const std::string& p_prenom, const std::string& p_villeDomicile);
-
+        Proprietaire(const Proprietaire& p_proprietaire);
+        Proprietaire& operator=(const Proprietaire& p_proprietaire);
         /**
          * @brief Destructeur de la classe Proprietaire virtuel.
          */
-        virtual ~Proprietaire(){};
+        virtual ~Proprietaire() {}
 
         /**
          * @brief Retourne la liste des véhicules du propriétaire.
@@ -70,19 +71,31 @@ namespace saaq{
          * @brief Retourne le nombre de véhicules immatriculés au nom du propriétaire.
          * @return int Le nombre de véhicules immatriculés.
          */
-        int reqNombreVehicules() const;
+        int reqNbVehicules() const;
 
         /**
          * @brief Ajoute un véhicule au dossier du propriétaire.
          * @param[in] p_nouveauVehicule Le véhicule à ajouter.
          */
         void ajouterVehicule (const Vehicule& p_nouveauVehicule);
+        
+        /**
+         * @brief Supprime un véhicule du dossier du propriétaire.
+         * @param p_niv: Le niveau du véhicule à supprimer.
+         */
+        void supprimerVehicule (const std::string& p_niv);
 
         /**
          * @brief Retourne une chaîne de caractères formatée représentant le dossier du propriétaire.
          * @return std::string La chaîne de caractères formatée.
          */
         std::string reqProprietaireFormate() const;
+        
+        /**
+         * @brief Retourne le montant total payé par le propriétaire pour les véhicules immatriculés.
+         * @return double Le montant total payé.
+         */
+        double reqPaiementTotal() const { return m_paiementTotal; }
 
     private:
         /**
@@ -90,6 +103,13 @@ namespace saaq{
          * @post L'invariant est vérifié.
          */
         void verifieInvariant() const;
+        
+        /**
+         * @brief Vérifie si un véhicule est déjà présent dans la liste du propriétaire.
+         * @param p_niv: Le niveau du véhicule à vérifier.
+         * @return true si le véhicule est présent, false sinon.
+         */
+        bool VehiculeEstDejaPresent(const std::string& p_niv) const;
 
         std::string m_nom; ///< Le nom du propriétaire
         std::string m_prenom; ///< Le prénom du propriétaire
